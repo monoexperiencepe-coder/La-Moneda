@@ -2,7 +2,7 @@
 
 **Iniciativa:** LA-MONEDA-LOANS-UPGRADE-01  
 **Rama:** `feature/loans-upgrade-01` (worktree `C:\LA-MONEDA-loans-upgrade`)  
-**Estado:** READY FOR REVIEW (sin deployment ni push)
+**Estado:** Supersedido por **LA-MONEDA-LOANS-TOTALS-01** (ver `docs/LA-MONEDA-BITACORA.md`).
 
 ## Diagnóstico inicial
 

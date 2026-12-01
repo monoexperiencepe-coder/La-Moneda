@@ -10,25 +10,43 @@ import type {
 } from '../../data/types';
 import { calcularPrestamoFinancieroInfo } from '../../utils/prestamosFinancierosCalc';
 import { filtrarPrestamosDetalle, type PrestamosFiltros } from '../../utils/prestamosFiltro';
-import { calcularPrestamosResumenFiltrado } from '../../utils/prestamosFiltradosResumen';
+import { sumPrestamosHistorialColumnTotals, type TotalesPorMoneda } from '../../utils/prestamosHistorialTableTotals';
 import { formatDate } from '../../utils/formatting';
 import { Loader2, Trash2 } from 'lucide-react';
-import PrestamosFiltradosResumen from './PrestamosFiltradosResumen';
 
 function montoFmt(amount: number, moneda: Moneda, formatGlobalAmount: (n: number, c?: 'PEN' | 'USD') => string): string {
   return moneda === 'USD' ? formatGlobalAmount(amount, 'USD') : formatGlobalAmount(amount);
 }
 
-function totalesDosMonedas(
-  pen: number,
-  usd: number,
-  formatGlobalAmount: (n: number, c?: 'PEN' | 'USD') => string,
-): string {
-  const parts: string[] = [];
-  if (pen !== 0 || usd === 0) parts.push(formatGlobalAmount(pen));
-  if (usd !== 0) parts.push(formatGlobalAmount(usd, 'USD'));
-  if (parts.length === 0) return formatGlobalAmount(0);
-  return parts.join(' · ');
+function FooterMontosCelda({
+  totales,
+  formatGlobalAmount,
+  className = '',
+  highlight,
+}: {
+  totales: TotalesPorMoneda;
+  formatGlobalAmount: (n: number, c?: 'PEN' | 'USD') => string;
+  className?: string;
+  highlight?: boolean;
+}) {
+  const mostrarPen = totales.pen !== 0 || totales.usd === 0;
+  const mostrarUsd = totales.usd !== 0;
+  return (
+    <div className={['space-y-0.5', className].filter(Boolean).join(' ')}>
+      {mostrarPen ? (
+        <p className={`font-bold tabular-nums leading-tight ${highlight ? 'text-indigo-950' : 'text-slate-900'}`}>
+          {formatGlobalAmount(totales.pen)}
+          {mostrarUsd ? <span className="text-[8px] font-normal text-slate-400 ml-0.5">PEN</span> : null}
+        </p>
+      ) : null}
+      {mostrarUsd ? (
+        <p className={`font-bold tabular-nums leading-tight ${highlight ? 'text-indigo-950' : 'text-slate-900'}`}>
+          {formatGlobalAmount(totales.usd, 'USD')}
+          {mostrarPen ? <span className="text-[8px] font-normal text-slate-400 ml-0.5">USD</span> : null}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function modalidadEtiqueta(m: ModalidadPagoPrestamo): string {
@@ -221,8 +239,8 @@ const PrestamosRegistroTable: React.FC<PrestamosRegistroTableProps> = ({
     [detalle, filtrosActivos],
   );
 
-  const resumenFiltrado = useMemo(
-    () => calcularPrestamosResumenFiltrado(filasFiltradasSinOrden),
+  const totalesColumnas = useMemo(
+    () => sumPrestamosHistorialColumnTotals(filasFiltradasSinOrden),
     [filasFiltradasSinOrden],
   );
 
@@ -294,13 +312,6 @@ const PrestamosRegistroTable: React.FC<PrestamosRegistroTableProps> = ({
         <p className="text-[9px] text-slate-400 mt-1 tabular-nums">
           Mostrando <span className="font-semibold text-slate-600">{filas.length}</span> de {detalle.length}
         </p>
-        <PrestamosFiltradosResumen
-          cantidad={resumenFiltrado.cantidad}
-          capitalPendiente={resumenFiltrado.capitalPendiente}
-          cuotasMensuales={resumenFiltrado.cuotasMensuales}
-          historicoIntereses={resumenFiltrado.historicoIntereses}
-          historicoCapitalDevuelto={resumenFiltrado.historicoCapitalDevuelto}
-        />
       </div>
 
       <div className="overflow-x-auto">
@@ -506,34 +517,35 @@ const PrestamosRegistroTable: React.FC<PrestamosRegistroTableProps> = ({
             })}
           </tbody>
           {filas.length > 0 ? (
-            <tfoot>
-              <tr className="border-t-2 border-slate-200 bg-slate-50/90 font-semibold text-slate-800">
-                <td colSpan={6} className={`${td} pl-2 sm:pl-2.5 text-[9px] uppercase tracking-wide text-slate-600`}>
-                  Totales del filtro
+            <tfoot className="sticky bottom-0 border-t border-slate-200 bg-slate-100/95 backdrop-blur-sm">
+              <tr className="text-slate-900">
+                <td colSpan={5} className="py-1.5 pl-2 sm:pl-2.5 pr-2 text-[10px] sm:text-[11px] font-bold">
+                  Total
+                  <span className="ml-1.5 font-semibold tabular-nums text-slate-600">({totalesColumnas.count})</span>
                 </td>
-                <td className={`${td} text-right tabular-nums text-[10px]`} title="Solo préstamos activos">
-                  {totalesDosMonedas(
-                    resumenFiltrado.capitalPendiente.pen,
-                    resumenFiltrado.capitalPendiente.usd,
-                    formatGlobalAmount,
-                  )}
+                <td className={`${td} text-right align-middle`}>
+                  <FooterMontosCelda totales={totalesColumnas.capitalOriginal} formatGlobalAmount={formatGlobalAmount} />
                 </td>
-                <td colSpan={2} className={td} />
-                <td className={`${td} text-right tabular-nums text-[10px]`} title="Compromiso mensual vigente (interés)">
-                  {totalesDosMonedas(
-                    resumenFiltrado.cuotasMensuales.pen,
-                    resumenFiltrado.cuotasMensuales.usd,
-                    formatGlobalAmount,
-                  )}
+                <td className={`${td} text-right align-middle`}>
+                  <FooterMontosCelda totales={totalesColumnas.capitalActual} formatGlobalAmount={formatGlobalAmount} />
                 </td>
-                <td className={`${td} text-right tabular-nums text-[10px] text-indigo-900/90`}>
-                  {totalesDosMonedas(
-                    resumenFiltrado.historicoIntereses.pen,
-                    resumenFiltrado.historicoIntereses.usd,
-                    formatGlobalAmount,
-                  )}
+                <td colSpan={2} className={td} aria-hidden />
+                <td className={`${td} text-right align-middle`}>
+                  <FooterMontosCelda
+                    totales={totalesColumnas.cuotaMensual}
+                    formatGlobalAmount={formatGlobalAmount}
+                    highlight
+                  />
                 </td>
-                <td colSpan={2} className={td} />
+                <td className={`${td} text-right align-middle`}>
+                  <FooterMontosCelda
+                    totales={totalesColumnas.totalPagadoEst}
+                    formatGlobalAmount={formatGlobalAmount}
+                    highlight
+                  />
+                </td>
+                <td className={td} aria-hidden />
+                <td className={`${td} pr-2 sm:pr-2.5 sticky right-0 bg-slate-100/95`} aria-hidden />
               </tr>
             </tfoot>
           ) : null}
