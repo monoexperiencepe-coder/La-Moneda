@@ -9,12 +9,26 @@ import type {
   PrestamoFinancieroEstado,
 } from '../../data/types';
 import { calcularPrestamoFinancieroInfo } from '../../utils/prestamosFinancierosCalc';
+import { filtrarPrestamosDetalle, type PrestamosFiltros } from '../../utils/prestamosFiltro';
+import { calcularPrestamosResumenFiltrado } from '../../utils/prestamosFiltradosResumen';
 import { formatDate } from '../../utils/formatting';
 import { Loader2, Trash2 } from 'lucide-react';
-import { matchesSearchQuery } from '../../utils/recordSearch';
+import PrestamosFiltradosResumen from './PrestamosFiltradosResumen';
 
 function montoFmt(amount: number, moneda: Moneda, formatGlobalAmount: (n: number, c?: 'PEN' | 'USD') => string): string {
   return moneda === 'USD' ? formatGlobalAmount(amount, 'USD') : formatGlobalAmount(amount);
+}
+
+function totalesDosMonedas(
+  pen: number,
+  usd: number,
+  formatGlobalAmount: (n: number, c?: 'PEN' | 'USD') => string,
+): string {
+  const parts: string[] = [];
+  if (pen !== 0 || usd === 0) parts.push(formatGlobalAmount(pen));
+  if (usd !== 0) parts.push(formatGlobalAmount(usd, 'USD'));
+  if (parts.length === 0) return formatGlobalAmount(0);
+  return parts.join(' · ');
 }
 
 function modalidadEtiqueta(m: ModalidadPagoPrestamo): string {
@@ -197,43 +211,31 @@ const PrestamosRegistroTable: React.FC<PrestamosRegistroTableProps> = ({
     return calcularPrestamoFinancieroInfo(tramosModal.prestamo, tramosModal.tramos);
   }, [tramosModal]);
 
-  const filas = useMemo(() => {
-    const filtered = detalle.filter(({ prestamo: p }) => {
-      if (estado !== 'todos' && p.estado !== estado) return false;
-      if (moneda !== 'todos' && p.monedaCapital !== moneda) return false;
-      if (modalidad !== 'todos' && p.modalidadPago !== modalidad) return false;
-      if (busqueda.trim()) {
-        if (
-          !matchesSearchQuery(
-            [
-              p.id,
-              p.codigo,
-              p.prestamista,
-              p.titulo,
-              p.notas,
-              p.observaciones,
-              p.estado,
-              p.monedaCapital,
-              p.modalidadPago,
-            ],
-            busqueda,
-          )
-        ) {
-          return false;
-        }
-      }
-      return true;
-    });
+  const filtrosActivos = useMemo(
+    (): PrestamosFiltros => ({ busqueda, estado, moneda, modalidad }),
+    [busqueda, estado, moneda, modalidad],
+  );
 
+  const filasFiltradasSinOrden = useMemo(
+    () => filtrarPrestamosDetalle(detalle, filtrosActivos),
+    [detalle, filtrosActivos],
+  );
+
+  const resumenFiltrado = useMemo(
+    () => calcularPrestamosResumenFiltrado(filasFiltradasSinOrden),
+    [filasFiltradasSinOrden],
+  );
+
+  const filas = useMemo(() => {
     const mult = sortDir === 'asc' ? 1 : -1;
-    return [...filtered].sort((a, b) => {
+    return [...filasFiltradasSinOrden].sort((a, b) => {
       const va = rowSortValue(a, sortKey);
       const vb = rowSortValue(b, sortKey);
       const cmp = compareSortValues(va, vb) * mult;
       if (cmp !== 0) return cmp;
       return a.prestamo.id - b.prestamo.id;
     });
-  }, [detalle, busqueda, estado, moneda, modalidad, sortKey, sortDir]);
+  }, [filasFiltradasSinOrden, sortKey, sortDir]);
 
   const labelClass = 'block text-[9px] font-semibold text-slate-600 mb-px uppercase tracking-wide';
   const inputClass =
@@ -292,6 +294,13 @@ const PrestamosRegistroTable: React.FC<PrestamosRegistroTableProps> = ({
         <p className="text-[9px] text-slate-400 mt-1 tabular-nums">
           Mostrando <span className="font-semibold text-slate-600">{filas.length}</span> de {detalle.length}
         </p>
+        <PrestamosFiltradosResumen
+          cantidad={resumenFiltrado.cantidad}
+          capitalPendiente={resumenFiltrado.capitalPendiente}
+          cuotasMensuales={resumenFiltrado.cuotasMensuales}
+          historicoIntereses={resumenFiltrado.historicoIntereses}
+          historicoCapitalDevuelto={resumenFiltrado.historicoCapitalDevuelto}
+        />
       </div>
 
       <div className="overflow-x-auto">
@@ -496,6 +505,38 @@ const PrestamosRegistroTable: React.FC<PrestamosRegistroTableProps> = ({
               );
             })}
           </tbody>
+          {filas.length > 0 ? (
+            <tfoot>
+              <tr className="border-t-2 border-slate-200 bg-slate-50/90 font-semibold text-slate-800">
+                <td colSpan={6} className={`${td} pl-2 sm:pl-2.5 text-[9px] uppercase tracking-wide text-slate-600`}>
+                  Totales del filtro
+                </td>
+                <td className={`${td} text-right tabular-nums text-[10px]`} title="Solo préstamos activos">
+                  {totalesDosMonedas(
+                    resumenFiltrado.capitalPendiente.pen,
+                    resumenFiltrado.capitalPendiente.usd,
+                    formatGlobalAmount,
+                  )}
+                </td>
+                <td colSpan={2} className={td} />
+                <td className={`${td} text-right tabular-nums text-[10px]`} title="Compromiso mensual vigente (interés)">
+                  {totalesDosMonedas(
+                    resumenFiltrado.cuotasMensuales.pen,
+                    resumenFiltrado.cuotasMensuales.usd,
+                    formatGlobalAmount,
+                  )}
+                </td>
+                <td className={`${td} text-right tabular-nums text-[10px] text-indigo-900/90`}>
+                  {totalesDosMonedas(
+                    resumenFiltrado.historicoIntereses.pen,
+                    resumenFiltrado.historicoIntereses.usd,
+                    formatGlobalAmount,
+                  )}
+                </td>
+                <td colSpan={2} className={td} />
+              </tr>
+            </tfoot>
+          ) : null}
         </table>
       </div>
 
