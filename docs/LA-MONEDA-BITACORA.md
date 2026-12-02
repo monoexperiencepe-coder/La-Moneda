@@ -56,3 +56,22 @@ Retoma tras suspensión por **DISK-RECOVERY-01/02** (sin reimplementar).
 ## 2026-11-30 · DISK-RECOVERY-01 / 02 (contexto)
 
 Suspensión de Playwright, builds y `npm install` en worktree. Ver `C:\LA MONEDA\docs\DISK-RECOVERY-01.md` y `docs/audit-artifacts/DISK-RECOVERY-02-sqlite-audit.json` en main (no alteran código LOANS).
+
+---
+
+## 2026-12-02 · LA-MONEDA-LOANS-INTEGRATION-01
+
+Integración controlada en `main` sin conflictos con FI B03+ (archivos FI siguen sin commit en main).
+
+| Paso | Acción |
+|------|--------|
+| T02 | Commit doc `061c5e0` en worktree: CP-002 + bitácora RESUME-01 |
+| T03 | Fast-forward `main` `70b7eb7` → `061c5e0` |
+| Lockfile | Commit `aeed7a4`: revierte delta incidental `@emnapi/*` en `package-lock.json` (`package.json` sin cambios) |
+| HEAD final | **`aeed7a4`** |
+
+**Checkpoint:** `docs/LA-MONEDA-LOANS-CP-003.md`.
+
+**Evidencia histórica (pre-merge @ `7bb8ded`):** build PASS; unit préstamos 4/4 PASS. Esta intervención: sin build ni Playwright.
+
+**Declaración:** **INTEGRATED LOCALLY — MANUAL REVIEW AND FINAL BUILD PENDING**.
