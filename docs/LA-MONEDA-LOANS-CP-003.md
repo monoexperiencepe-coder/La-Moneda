@@ -8,7 +8,7 @@
 
 | | Antes | Después |
 |---|--------|---------|
-| `main` | `70b7eb7` | **`53ccf3c`** (producto + lock `aeed7a4`) |
+| `main` | `70b7eb7` | **`abef4d9`** (producto + lock `aeed7a4` + doc CP-003) |
 | Worktree loans | `7bb8ded` | `061c5e0` (+ commit doc CP-002) |
 | Integración | — | **Fast-forward** `main` ← `061c5e0` |
 | Ajuste lockfile | — | Commit aparte: revierte `package-lock.json` incidental |
@@ -26,7 +26,8 @@
 | `0be51f4` | feat(loans): resumen bajo buscador (supersedido en contenido por 7bb8ded) |
 | `7bb8ded` | fix(loans): fila de totales en tabla (TOTALS-01 vigente) |
 | `061c5e0` | docs(loans): CP-002 + bitácora RESUME-01 |
-| *(post-merge)* | chore: revert incidental package-lock |
+| `aeed7a4` | chore: revert incidental package-lock |
+| `abef4d9` | docs(loans): CP-003 e integración local en main |
 
 ## Archivos de producto incorporados
 

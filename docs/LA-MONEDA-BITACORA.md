@@ -68,10 +68,71 @@ Integración controlada en `main` sin conflictos con FI B03+ (archivos FI siguen
 | T02 | Commit doc `061c5e0` en worktree: CP-002 + bitácora RESUME-01 |
 | T03 | Fast-forward `main` `70b7eb7` → `061c5e0` |
 | Lockfile | Commit `aeed7a4`: revierte delta incidental `@emnapi/*` en `package-lock.json` (`package.json` sin cambios) |
-| HEAD final | **`aeed7a4`** |
+| CP-003 doc | Commit `abef4d9`: `docs(loans): CP-003 integración local en main` |
+| **HEAD `main` vigente** | **`abef4d9`** |
+
+**Baseline histórico auditorías FI (B00–B02):** `70b7eb7` (referencia inmutable; no reiniciar auditorías).
+
+**Cadena integrada en `main`:** `0be51f4` → `7bb8ded` → `061c5e0` → `aeed7a4` → `abef4d9`.
+
+**Paralelo FI B03+B04:** cambios locales de caja/conciliación **sin commit** en `main`; **no descartados** por la integración de préstamos. Próximo checkpoint sustantivo FI: `LA-MONEDA-FI-CP-004`.
+
+**Préstamos vs motor de caja (recordatorio):** cuotas ordinarias = intereses; capital pendiente no baja al pagar solo intereses; «total pagado est.» es estimación histórica, **no** desembolso/cobro efectivo; el motor de caja FI usa movimientos efectivos (`ingresos`/`gastos`/`aportes_accionistas`) y evita doble contabilización con el módulo Préstamos.
 
 **Checkpoint:** `docs/LA-MONEDA-LOANS-CP-003.md`.
 
 **Evidencia histórica (pre-merge @ `7bb8ded`):** build PASS; unit préstamos 4/4 PASS. Esta intervención: sin build ni Playwright.
 
+**Almacenamiento (reporte HANDOFF):** ~9.7 GB libres en C:.
+
 **Declaración:** **INTEGRATED LOCALLY — MANUAL REVIEW AND FINAL BUILD PENDING**.
+
+---
+
+## 2026-12-02 · LA-MONEDA-FI-CP-004A (B04.1)
+
+Finalización local de caja: garantías en motor (recibida/devuelta, sin reclasificar 240 PEN), conciliación **PEN+USD**, SQL consolidado `migration_cash_flow_b04_1_consolidated.sql`, matriz ledger T01 y preparación ROI/TIR (B05 no implementado).
+
+| Referencia | Valor |
+|------------|--------|
+| Checkpoint | `LA-MONEDA-FI-CP-004A` |
+| Doc | `docs/LA-MONEDA-FINANCIAL-INTELLIGENCE-B04-1.md` |
+| `main` HEAD | `abef4d9` (sin commit B04.1) |
+| Pruebas | `cash_flow_engine_test.mjs` 15/15 |
+| Próximo sustantivo | **FI-CP-005** solo con B05 autorizado |
+
+---
+
+## 2026-12-02 · LA-MONEDA-FI-CP-005 (B05)
+
+ROI/TIR empresarial: `xirrEngine.ts`, `roiCapitalIntelligence.ts`, vista `/finanzas/rentabilidad`, migración opcional valor terminal. TIR proyectada no implementada. Pruebas: xirr 6, roi 4, caja 15.
+
+| `main` HEAD | `abef4d9` (sin commit B05) |
+| Doc | `docs/LA-MONEDA-FINANCIAL-INTELLIGENCE-B05.md` |
+
+---
+
+## 2026-12-02 · LA-MONEDA-FI-CP-006 (B06)
+
+Cuadro ejecutivo en Resumen, confiabilidad caja (`cashReliability.ts`), conciliación PEN/USD parcial explícita, paquete SQL y guía propietario.
+
+| Doc | `docs/LA-MONEDA-FINANCIAL-INTELLIGENCE-B06.md` |
+| Pruebas | `fi_lite_tests_consolidated.mjs` |
+| Declaración | **READY FOR STAGING AND FINAL RELEASE REVIEW** |
+
+---
+
+## 2026-12-02 · LA-MONEDA-RELEASE-CP-001 (FINAL GATE)
+
+Puente `prestamoCashBridge.ts` (tramos ↔ ingresos/gastos, sin doble conteo). Pruebas 29/29. Doc release + gate T07.
+
+| Doc | `docs/LA-MONEDA-RELEASE-CP-001.md` |
+
+---
+
+## 2026-12-02 · LA-MONEDA-RELEASE-CP-002 (FINAL BUILD)
+
+Endurecimiento puente (ambigüedad, uso único ledger, garantías). Build PASS; pruebas consolidadas 31/31. Tres commits locales FI sin push. `.env` → ref prod conocido — sin datos de prueba.
+
+| Doc | `docs/LA-MONEDA-RELEASE-CP-002.md` |
+| Declaración | **READY FOR DATABASE MIGRATION AND MANUAL UAT** |
