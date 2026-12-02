@@ -145,6 +145,15 @@ const FinanzasHub: React.FC = () => {
       border: 'border-violet-200 hover:border-violet-400',
     },
     {
+      id: 'caja-flujo',
+      title: 'Caja y conciliación',
+      desc: 'Apertura configurable, flujo de efectivo y cierres manuales',
+      emoji: '🪙',
+      path: '/finanzas/caja',
+      gradient: 'from-teal-500/10 to-cyan-500/10',
+      border: 'border-teal-200 hover:border-teal-400',
+    },
+    {
       id: 'financiamiento',
       title: 'Financiamiento',
       desc: 'Préstamos y aportes de capital',

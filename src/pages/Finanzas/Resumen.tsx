@@ -23,6 +23,7 @@ import { useAuth } from '../../context/AuthContext';
 import { aporteMontoNeto, fetchAportesAccionistas } from '../../services/aportesAccionistasService';
 import { fetchInversionesGeneralesVehiculo } from '../../services/inversionesGeneralesVehiculoService';
 import type { AporteAccionista, InversionGeneralVehiculo } from '../../data/types';
+import ResumenEjecutivoPanel from '../../components/Finanzas/ResumenEjecutivoPanel';
 
 type ResumenPreset = 'mes_actual' | 'mes_anterior' | 'anio_actual' | 'todo' | 'personalizado';
 
@@ -947,6 +948,18 @@ const ingresosSinTc = useMemo(
           tooltip="Resultado del período ÷ ingresos × 100. Indica qué fracción de los ingresos queda después de todos los gastos."
         />
       </div>
+      <ResumenEjecutivoPanel
+        periodDesde={range.desde || current}
+        periodHasta={range.hasta || current}
+        cascada={cascada}
+        totalIngresosPeriod={totalIngresos}
+        ingresos={ingresos}
+        gastos={gastos}
+        aportes={aportesRows}
+        inversionHistoricaPen={inversionHistorica?.total ?? null}
+        empresaId={profile?.empresa_id?.trim() || null}
+        formatAmount={(n, cur) => formatGlobalAmount(n, cur ?? 'PEN')}
+      />
 
       {/* 3 — Cascada financiera */}
       {cascada && (totalGastos > 0 || totalIngresos > 0) ? (

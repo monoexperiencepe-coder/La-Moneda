@@ -32,6 +32,8 @@ const FinanciamientoPrestamos = lazy(() => import('./pages/Finanzas/Financiamien
 const FinanciamientoAportes = lazy(() => import('./pages/Finanzas/FinanciamientoAportes'));
 const ReportesHub = lazy(() => import('./pages/Reportes/ReportesHub'));
 const Resumen = lazy(() => import('./pages/Finanzas/Resumen'));
+const Caja = lazy(() => import('./pages/Finanzas/Caja'));
+const RentabilidadEmpresarial = lazy(() => import('./pages/Finanzas/RentabilidadEmpresarial'));
 const RevisionClasificacion = lazy(() => import('./pages/Finanzas/RevisionClasificacion'));
 const IAClasificacionPage = lazy(() => import('./pages/Finanzas/IAClasificacionPage'));
 const VehiculosHub = lazy(() => import('./pages/Vehiculos/VehiculosHub'));
@@ -158,6 +160,8 @@ const AppContent: React.FC = () => {
                         <Route path="/finanzas/prestamos" element={<SectionGuard section="finanzas_financiamiento"><Prestamos /></SectionGuard>} />
                         <Route path="/finanzas/reportes" element={<SectionGuard section="finanzas_reportes"><ReportesHub /></SectionGuard>} />
                         <Route path="/finanzas/resumen" element={<SectionGuard section="finanzas_resumen"><Resumen /></SectionGuard>} />
+                        <Route path="/finanzas/caja" element={<SectionGuard section="finanzas_resumen"><Caja /></SectionGuard>} />
+                        <Route path="/finanzas/rentabilidad" element={<SectionGuard section="finanzas_inversiones"><RentabilidadEmpresarial /></SectionGuard>} />
                         <Route path="/finanzas/utilidad-operativa" element={<SectionGuard section="finanzas_resumen"><UtilidadOperativa /></SectionGuard>} />
                         <Route path="/finanzas/revision-clasificacion" element={<SectionGuard section="finanzas"><RevisionClasificacion /></SectionGuard>} />
                         <Route path="/finanzas/ia-clasificacion" element={<SectionGuard section="finanzas_ia_clasificacion"><IAClasificacionPage /></SectionGuard>} />

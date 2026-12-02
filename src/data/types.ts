@@ -244,6 +244,8 @@ export interface Gasto {
   motivo: string;
   signo: '-';
   monto: number;
+  /** Moneda del gasto cuando aplica (por defecto PEN en registros históricos). */
+  moneda?: Moneda | null;
   /** A quién va dirigido el pago (taller, persona, entidad); distinto de comentarios generales */
   pagadoA: string;
   comentarios: string;

@@ -91,6 +91,15 @@ const Inversiones: React.FC = () => {
 
   const options: HubSubCard[] = [
     {
+      title: 'ROI y TIR empresarial',
+      desc: 'Capital aportado, inversión, retorno y TIR del negocio y del propietario (B05)',
+      emoji: '📊',
+      path: '/finanzas/rentabilidad',
+      gradient: 'from-indigo-500/10 to-violet-500/10',
+      border: 'border-indigo-200 hover:border-indigo-400',
+      statContent: <span className="text-sm font-semibold text-indigo-700">B05</span>,
+    },
+    {
       title: 'Inversiones generales',
       desc: 'Costo total inicial por vehículo (hoja VALOR DE INVERSION)',
       emoji: '📦',
