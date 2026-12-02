@@ -31,3 +31,28 @@ Checkpoint: `docs/LA-MONEDA-LOANS-CP-001.md` · commit `0be51f4`.
 **Sin cambios:** KPIs superiores del panel, fórmulas financieras centrales, BD, Resumen, Inversiones.
 
 **Pruebas:** `e2e/unit/prestamos-historial-totales.spec.ts`.
+
+**Commits:** `0be51f4` (supersedido) → **`7bb8ded`** (baseline vigente).
+
+---
+
+## 2026-12-02 · LA-MONEDA-LOANS-RESUME-01
+
+Retoma tras suspensión por **DISK-RECOVERY-01/02** (sin reimplementar).
+
+| Hallazgo | Detalle |
+|----------|---------|
+| Implementación | **Intacta** @ `7bb8ded` |
+| Interrupción | FINAL GATE visual / script gate navegador; no merge ni deploy |
+| C: (resume) | ~9.6 GB libres |
+| worktree `node_modules` | Ausente; **no** reinstalado en esta intervención |
+| CP loans gate | `LA-MONEDA-LOANS-CP-002.md` creado en resume (no existía antes) |
+
+**Evidencia reusada (SHA `7bb8ded`):** build PASS; unit 4/4 PASS.  
+**Declaración:** **READY FOR INTEGRATION — MANUAL VISUAL REVIEW PENDING**.
+
+---
+
+## 2026-11-30 · DISK-RECOVERY-01 / 02 (contexto)
+
+Suspensión de Playwright, builds y `npm install` en worktree. Ver `C:\LA MONEDA\docs\DISK-RECOVERY-01.md` y `docs/audit-artifacts/DISK-RECOVERY-02-sqlite-audit.json` en main (no alteran código LOANS).
