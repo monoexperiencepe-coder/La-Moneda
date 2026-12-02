@@ -1,0 +1,1 @@
+drop table if exists public.empresa_roi_terminal_valuations;
