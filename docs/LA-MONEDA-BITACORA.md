@@ -180,4 +180,4 @@ Separación definitiva **Inversiones generales** (cuadro USD ~1.21M audit) vs **
 
 | Doc | `docs/LA-MONEDA-FI-INVESTMENT-ALIGNMENT-CP-001.md` |
 | Pruebas | `fi_lite_tests_consolidated` ALL PASS · build PASS |
-| Publicación | Push `main` + Vercel (SHA en checkpoint) |
+| Publicación | `989f5f3` en `main` · Vercel deployment success (`73gtkYkiv9GARgLTqGUyRVs87r9S`) |

@@ -118,7 +118,13 @@
 
 ## Publicación (T07)
 
-_Completar tras push: SHA en `origin/main`, deployment ID Vercel, URL._
+| Campo | Valor |
+|-------|--------|
+| **Git `origin/main`** | `989f5f364f1452edc8994eb6fdbc2ccde6abd177` |
+| **Commits publicados** | `6babe52` (RELEASE-CP-003 doc) + `989f5f3` (ALIGNMENT) |
+| **Vercel** | estado **success** · [deployment](https://vercel.com/monoexperiencepe-9704s-projects/la-moneda/73gtkYkiv9GARgLTqGUyRVs87r9S) |
+| **Dominio** | https://la-moneda-eight.vercel.app |
+| **Migraciones / datos** | Ninguna |
 
 ---
 
