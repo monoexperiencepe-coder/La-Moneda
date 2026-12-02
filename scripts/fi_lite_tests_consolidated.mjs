@@ -9,6 +9,7 @@ const suites = [
   'xirr_engine_test.mjs',
   'roi_capital_engine_test.mjs',
   'prestamo_cash_bridge_test.mjs',
+  'fi_investment_source_canon_test.mjs',
 ];
 
 let failed = 0;

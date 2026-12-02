@@ -10,6 +10,7 @@ import { toDateOnlyString } from './formatting';
 import { aporteMontoNeto, APORTE_TIPO_RETIRO } from '../services/aportesAccionistasService';
 import { isGarantiaDevolucionGasto } from './cashFlowEngine';
 import { computeXirr, type DatedCashFlow, type XirrResult } from './xirrEngine';
+import type { InversionHistoricaCanonica } from './vehicleInversionDisplay';
 
 export type IndicatorStatus =
   | 'AVAILABLE'
@@ -38,7 +39,13 @@ export type TerminalValuationInput = {
 export type RoiCapitalSnapshot = {
   currency: 'PEN' | 'USD';
   capitalExternoAportado: MetricResult;
+  /** Cuadro `inversiones_generales_vehiculo` (capital histórico flota). */
+  inversionesGeneralesHistoricas: MetricResult;
+  /** Gastos `inversion_compra` (Inversión con utilidad); no certifica origen del fondo. */
+  inversionConUtilidad: MetricResult;
+  /** @deprecated use inversionesGeneralesHistoricas */
   inversionNegocioAcumulada: MetricResult;
+  /** @deprecated use inversionConUtilidad */
   reinversionAcumulada: MetricResult;
   financiamientoPendienteNota: MetricResult<null>;
   retirosDistribuciones: MetricResult;
@@ -241,9 +248,24 @@ export function computeRoiCapitalSnapshot(opts: {
   terminal?: TerminalValuationInput | null;
   prestamoSoloModuloHint?: boolean;
   reliabilityDowngrade?: boolean;
+  /** Misma agregación que Finanzas → Inversiones → Cuadro general (`sumInversionGeneralesByMoneda`). */
+  inversionHistoricaCanonica?: InversionHistoricaCanonica | null;
+  /** Totales históricos inversion_compra (p. ej. resolveInversionCompraKpi / RPC). */
+  inversionCompraHistorica?: { pen: number; usd: number; count: number } | null;
 }): RoiCapitalSnapshot {
-  const { ingresos, gastos, aportes, currency, since, until, terminal, prestamoSoloModuloHint, reliabilityDowngrade } =
-    opts;
+  const {
+    ingresos,
+    gastos,
+    aportes,
+    currency,
+    since,
+    until,
+    terminal,
+    prestamoSoloModuloHint,
+    reliabilityDowngrade,
+    inversionHistoricaCanonica,
+    inversionCompraHistorica,
+  } = opts;
 
   let capitalAportado = 0;
   let retiros = 0;
@@ -255,7 +277,7 @@ export function computeRoiCapitalSnapshot(opts: {
     if (net < 0) retiros += Math.abs(net);
   }
 
-  let inversionAcum = 0;
+  let capexDesembolsadoAcum = 0;
   let opAcum = 0;
   for (const g of gastos) {
     const d = toDateOnlyString(g.fecha);
@@ -269,8 +291,61 @@ export function computeRoiCapitalSnapshot(opts: {
           ? Math.abs(g.monto)
           : 0;
     if (canonicalTipoGasto(g.tipo_gasto, g.vehicleId != null) === 'inversion_compra') {
-      inversionAcum += out;
+      capexDesembolsadoAcum += out;
     }
+  }
+
+  let inversionHistValue: number | null = null;
+  let inversionHistStatus: IndicatorStatus = 'INSUFFICIENT_DATA';
+  let inversionHistReason: string | null = null;
+  const inversionHistFormula = 'Σ monto_total · inversiones_generales_vehiculo (Cuadro Inversiones generales)';
+  const inversionHistMeaning =
+    'Capital histórico invertido en la flota según el cuadro que el propietario ya usa en Finanzas → Inversiones.';
+
+  if (inversionHistoricaCanonica) {
+    const direct = currency === 'USD' ? inversionHistoricaCanonica.usdSum : inversionHistoricaCanonica.penSum;
+    if (direct > 0) {
+      inversionHistValue = direct;
+      inversionHistStatus = 'AVAILABLE';
+    } else if (currency === 'PEN' && inversionHistoricaCanonica.usdSum > 0) {
+      inversionHistStatus = 'CONDITIONAL';
+      inversionHistReason =
+        'El cuadro general consolida la inversión histórica principalmente en USD; consulte Finanzas → Inversiones generales.';
+    } else if (currency === 'USD' && inversionHistoricaCanonica.penSum > 0) {
+      inversionHistStatus = 'CONDITIONAL';
+      inversionHistReason = 'Hay montos PEN en el cuadro; el total USD puede no reflejar toda la historia en esta moneda.';
+    }
+    if (
+      capexDesembolsadoAcum > 0 &&
+      (inversionHistValue == null || Math.abs((inversionHistValue ?? 0) - capexDesembolsadoAcum) > 1)
+    ) {
+      inversionHistReason = [
+        inversionHistReason,
+        `Desembolsos CAPEX (gastos inversion_compra en el periodo: ${capexDesembolsadoAcum.toFixed(2)} ${currency}) no sustituyen el capital histórico del cuadro.`,
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }
+  }
+
+  let utilidadValue: number | null = null;
+  let utilidadStatus: IndicatorStatus = 'INSUFFICIENT_DATA';
+  let utilidadReason: string | null =
+    'Suma de movimientos en categoría Inversión con utilidad; el sistema no certifica el origen del fondo por adquisición.';
+  if (inversionCompraHistorica) {
+    const direct =
+      currency === 'USD' ? inversionCompraHistorica.usd : inversionCompraHistorica.pen;
+    if (direct > 0) {
+      utilidadValue = direct;
+      utilidadStatus = 'CONDITIONAL';
+    } else if (currency === 'PEN' && inversionCompraHistorica.pen <= 0) {
+      utilidadStatus = 'INSUFFICIENT_DATA';
+    }
+  } else if (capexDesembolsadoAcum > 0) {
+    utilidadValue = capexDesembolsadoAcum;
+    utilidadStatus = 'CONDITIONAL';
+    utilidadReason =
+      'Desembolsos inversion_compra en el rango de fechas seleccionado (no histórico global).';
   }
 
   const businessFlows = buildBusinessUnleveredFlows(ingresos, gastos, currency, since, until);
@@ -303,7 +378,7 @@ export function computeRoiCapitalSnapshot(opts: {
       : null;
 
   const roiCapInvertido =
-    inversionAcum > 1e-6 ? opAcum / inversionAcum : null;
+    capexDesembolsadoAcum > 1e-6 ? opAcum / capexDesembolsadoAcum : null;
 
   const garantiaPendiente = ingresos.some(
     (i) => isGarantiaIngreso(i) && toDateOnlyString(i.fecha) >= since && toDateOnlyString(i.fecha) <= until,
@@ -341,21 +416,41 @@ export function computeRoiCapitalSnapshot(opts: {
       'Capital que entró por aportes de accionistas en el periodo.',
       capitalAportado > 0 ? null : 'Sin aportes externos en el rango.',
     ),
-    inversionNegocioAcumulada: metric(
-      inversionAcum > 0 ? 'AVAILABLE' : 'INSUFFICIENT_DATA',
-      inversionAcum || null,
+    inversionesGeneralesHistoricas: metric(
+      inversionHistStatus,
+      inversionHistValue,
       currency,
-      'Σ gastos inversion_compra',
-      'Efectivo desembolsado en compras de activo/inversión.',
-      inversionAcum > 0 ? null : 'Sin compras de inversión registradas.',
+      inversionHistoricaCanonica ? inversionHistFormula : 'Sin cuadro cargado',
+      inversionHistoricaCanonica
+        ? inversionHistMeaning
+        : 'Costo histórico de flota en inversiones_generales_vehiculo.',
+      inversionHistReason ?? (inversionHistValue != null ? null : 'Sin capital histórico en el cuadro.'),
+    ),
+    inversionConUtilidad: metric(
+      utilidadStatus,
+      utilidadValue,
+      currency,
+      inversionCompraHistorica
+        ? 'Σ gastos inversion_compra (histórico; KPI/RPC o memoria)'
+        : 'Σ desembolsos inversion_compra en rango',
+      'Inversión con utilidad: movimientos registrados bajo esa categoría (compras/activos).',
+      utilidadReason,
+    ),
+    inversionNegocioAcumulada: metric(
+      inversionHistStatus,
+      inversionHistValue,
+      currency,
+      inversionHistoricaCanonica ? inversionHistFormula : 'Σ gastos inversion_compra (fallback)',
+      inversionHistoricaCanonica ? inversionHistMeaning : 'Efectivo desembolsado en compras de activo/inversión.',
+      inversionHistReason ?? (inversionHistValue != null ? null : 'Sin capital histórico en el cuadro.'),
     ),
     reinversionAcumulada: metric(
-      inversionAcum > 0 ? 'CONDITIONAL' : 'INSUFFICIENT_DATA',
-      inversionAcum || null,
+      utilidadStatus,
+      utilidadValue,
       currency,
-      'Igual a inversión acumulada si no hay serie de aportes distinta',
-      'Reinversión de utilidades; hoy se aproxima por gastos inversion_compra adicionales, no por utilidades retenidas explícitas.',
-      'No hay matriz de utilidades retenidas vs aporte externo.',
+      'Σ gastos inversion_compra',
+      'Inversión con utilidad (alias).',
+      utilidadReason,
     ),
     financiamientoPendienteNota: {
       status: prestamoSoloModuloHint ? 'CONDITIONAL' : 'INSUFFICIENT_DATA',
@@ -394,12 +489,12 @@ export function computeRoiCapitalSnapshot(opts: {
       roiCapAportado == null ? 'Denominador cero o datos insuficientes.' : null,
     ),
     roiSobreCapitalInvertido: metric(
-      roiCapInvertido != null ? 'AVAILABLE' : 'NOT_CALCULABLE',
+      roiCapInvertido != null ? 'ESTIMATED' : 'NOT_CALCULABLE',
       roiCapInvertido,
       currency,
-      'flujo operativo acumulado / inversión acumulada',
-      'Retorno sobre capital desembolsado en activos (no anualizado).',
-      roiCapInvertido == null ? 'Sin inversión acumulada en el periodo.' : null,
+      'flujo operativo acumulado / Σ desembolsos inversion_compra (periodo)',
+      'Retorno sobre CAPEX en gastos del rango; denominador distinto al capital histórico del cuadro de inversiones.',
+      roiCapInvertido == null ? 'Sin desembolsos inversion_compra en el periodo.' : null,
     ),
     tirNegocio: downgradeTir(
       tirMetric(

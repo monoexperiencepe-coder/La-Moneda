@@ -5,6 +5,8 @@ import Card from '../../components/Common/Card';
 import Input from '../../components/Common/Input';
 import Select from '../../components/Common/Select';
 import { useRegistrosContext } from '../../context/RegistrosContext';
+import { resolveInversionCompraKpi } from '../../utils/financialGlobalKpis';
+import { sumInversionCompraGastos } from '../../utils/inversionCompraAggregate';
 import { useAuth } from '../../context/AuthContext';
 import { useAmountDisplay } from '../../hooks/useAmountDisplay';
 import { todayStr } from '../../utils/formatting';
@@ -22,6 +24,8 @@ import {
   type RoiTerminalValuationRow,
 } from '../../services/roiValuationService';
 import { formatRatePct } from '../../utils/xirrEngine';
+import { fetchInversionesGeneralesVehiculo } from '../../services/inversionesGeneralesVehiculoService';
+import { sumInversionGeneralesByMoneda } from '../../utils/vehicleInversionDisplay';
 
 const STATUS_LABEL: Record<IndicatorStatus, string> = {
   AVAILABLE: 'Disponible',
@@ -92,7 +96,8 @@ function SignatureCard({
 }
 
 const RentabilidadEmpresarial: React.FC = () => {
-  const { ingresos, gastos } = useRegistrosContext();
+  const { ingresos, gastos, gastosFinancialSummary, gastosLoadScope, isLoadingGastosSummary } =
+    useRegistrosContext();
   const { profile, user, canEditFinances } = useAuth();
   const { formatGlobalAmount } = useAmountDisplay();
   const tenantId = profile?.empresa_id ?? '';
@@ -114,6 +119,16 @@ const RentabilidadEmpresarial: React.FC = () => {
   const [valNotes, setValNotes] = useState('');
   const [valTableMissing, setValTableMissing] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const [inversionCanonica, setInversionCanonica] = useState<ReturnType<typeof sumInversionGeneralesByMoneda> | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!tenantId) return;
+    void fetchInversionesGeneralesVehiculo(tenantId).then((rows) =>
+      setInversionCanonica(rows.length > 0 ? sumInversionGeneralesByMoneda(rows) : null),
+    );
+  }, [tenantId]);
 
   useEffect(() => {
     if (!tenantId) return;
@@ -138,6 +153,18 @@ const RentabilidadEmpresarial: React.FC = () => {
     void reloadTerminal();
   }, [reloadTerminal]);
 
+  const inversionCompraHist = useMemo(() => sumInversionCompraGastos(gastos), [gastos]);
+  const inversionCompraKpi = useMemo(
+    () =>
+      resolveInversionCompraKpi(
+        gastosFinancialSummary,
+        { monto: inversionCompraHist.pen, count: inversionCompraHist.count },
+        gastosLoadScope,
+        isLoadingGastosSummary,
+      ),
+    [gastosFinancialSummary, inversionCompraHist, gastosLoadScope, isLoadingGastosSummary],
+  );
+
   const snapshot: RoiCapitalSnapshot = useMemo(
     () =>
       computeRoiCapitalSnapshot({
@@ -157,8 +184,26 @@ const RentabilidadEmpresarial: React.FC = () => {
             }
           : null,
         prestamoSoloModuloHint: prestamoHint,
+        inversionHistoricaCanonica: inversionCanonica,
+        inversionCompraHistorica: {
+          pen: inversionCompraKpi.monto,
+          usd: inversionCompraHist.usd,
+          count: inversionCompraKpi.count,
+        },
       }),
-    [ingresos, gastos, aportes, currency, desde, hasta, terminal, prestamoHint],
+    [
+      ingresos,
+      gastos,
+      aportes,
+      currency,
+      desde,
+      hasta,
+      terminal,
+      prestamoHint,
+      inversionCanonica,
+      inversionCompraKpi,
+      inversionCompraHist.usd,
+    ],
   );
 
   const handleSaveValuation = async () => {
@@ -243,8 +288,12 @@ const RentabilidadEmpresarial: React.FC = () => {
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <MetricBlock title="Capital externo aportado" metric={snapshot.capitalExternoAportado} formatAmount={fmt} />
-        <MetricBlock title="Inversión negocio" metric={snapshot.inversionNegocioAcumulada} formatAmount={fmt} />
-        <MetricBlock title="Reinversión (aprox.)" metric={snapshot.reinversionAcumulada} formatAmount={fmt} />
+        <MetricBlock
+          title="Inversiones generales (hist.)"
+          metric={snapshot.inversionesGeneralesHistoricas}
+          formatAmount={fmt}
+        />
+        <MetricBlock title="Inversión con utilidad (hist.)" metric={snapshot.inversionConUtilidad} formatAmount={fmt} />
         <MetricBlock title="Retiros / distribuciones" metric={snapshot.retirosDistribuciones} formatAmount={fmt} />
         <MetricBlock title="Flujo operativo acumulado" metric={snapshot.resultadoOperativoAcumulado} formatAmount={fmt} />
         <MetricBlock title="ROI sobre capital aportado" metric={snapshot.roiSobreCapitalAportado} formatAmount={fmt} />
@@ -305,8 +354,12 @@ const RentabilidadEmpresarial: React.FC = () => {
           Flujo de caja
         </Link>
         {' · '}
-        <Link to="/finanzas/inversiones" className="text-indigo-600 hover:underline">
-          Inversiones
+        <Link to="/finanzas/inversiones/generales" className="text-indigo-600 hover:underline">
+          Inversiones generales
+        </Link>
+        {' · '}
+        <Link to="/finanzas/inversiones/utilidad" className="text-indigo-600 hover:underline">
+          Inversión con utilidad
         </Link>
       </p>
     </div>

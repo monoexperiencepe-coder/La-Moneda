@@ -56,10 +56,12 @@ export function resolveVehicleInversionDisplay(
   return { monto: usd, moneda: 'USD', source: 'inversiones_vehiculo' };
 }
 
-export function sumInversionGeneralesByMoneda(rows: readonly InversionGeneralVehiculo[]): {
+export type InversionHistoricaCanonica = {
   penSum: number;
   usdSum: number;
-} {
+};
+
+export function sumInversionGeneralesByMoneda(rows: readonly InversionGeneralVehiculo[]): InversionHistoricaCanonica {
   let penSum = 0;
   let usdSum = 0;
   for (const r of rows) {

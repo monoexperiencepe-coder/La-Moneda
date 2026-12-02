@@ -146,3 +146,38 @@ Autorización PRODUCTION-RELEASE-01: push `d2ff45b` a `origin/main`, Vercel depl
 | Doc | `docs/LA-MONEDA-RELEASE-CP-003.md` |
 | Técnico | **PRODUCTION DEPLOYED** |
 | Financiero | Certificación / UAT manual **pendiente propietario** |
+
+---
+
+## 2026-12-02 · LA-MONEDA-FI-INVESTMENT-SOURCE-01
+
+Rentabilidad mostraba S/ 1,010,359.71 (144× `gastos.inversion_compra`) vs cuadro **US$ 1,208,628** (`inversiones_generales_vehiculo`). Corrección: métrica histórica alinea con `sumInversionGeneralesByMoneda`; CAPEX sigue en caja/TIR.
+
+| Doc | `docs/LA-MONEDA-FI-INVESTMENT-SOURCE-CP-001.md` |
+| Estado | Local — **sin push** |
+
+---
+
+## 2026-12-02 · FINANCIAL BUSINESS CONTRACT EXPORT-01
+
+Contrato financiero maestro (Parte A propietario + Parte B técnica). Solo lectura; reutiliza checkpoints y auditorías previas. Sin cambios de código.
+
+| Doc | `docs/LA-MONEDA-CONTRATO-FINANCIERO-MAESTRO.md` |
+
+---
+
+## 2026-12-02 · REINVESTMENT-SOURCE-VERIFICATION-01
+
+«Inversiones del negocio» = ruta `/finanzas/inversiones/utilidad` (`InversionesUtilidad` + `gastos.inversion_compra`). S/ 1,010,359.71 = Σ CAPEX clasificado; no prueba origen utilidades. Resumen prod enlaza a hub Inversiones; destino correcto reinversión = `utilidad`. Contrato maestro ampliado (B.7–B.8). Sin cambios de código.
+
+| Ref | `docs/LA-MONEDA-CONTRATO-FINANCIERO-MAESTRO.md` § A.0.1 |
+
+---
+
+## 2026-12-02 · LA-MONEDA-FI-INVESTMENT-ALIGNMENT-01
+
+Separación definitiva **Inversiones generales** (cuadro USD ~1.21M audit) vs **Inversión con utilidad** (`inversion_compra` PEN ~1.01M). Cuadro ejecutivo, Rentabilidad, hub Inversiones y ROI snapshot; motores caja/XIRR sin migraciones.
+
+| Doc | `docs/LA-MONEDA-FI-INVESTMENT-ALIGNMENT-CP-001.md` |
+| Pruebas | `fi_lite_tests_consolidated` ALL PASS · build PASS |
+| Publicación | Push `main` + Vercel (SHA en checkpoint) |

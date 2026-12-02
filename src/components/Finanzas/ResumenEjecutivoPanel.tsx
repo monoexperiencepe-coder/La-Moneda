@@ -20,6 +20,8 @@ import { fetchPrestamosFinancierosDetalle } from '../../services/prestamosFinanc
 import { sumPrestamosHistorialColumnTotals } from '../../utils/prestamosHistorialTableTotals';
 import { formatRatePct } from '../../utils/xirrEngine';
 import { formatDateLong } from '../../utils/formatting';
+import type { InversionHistoricaCanonica } from '../../utils/vehicleInversionDisplay';
+import type { InversionCompraKpi } from '../../utils/financialGlobalKpis';
 
 const STATUS_SHORT: Record<IndicatorStatus, string> = {
   AVAILABLE: 'OK',
@@ -84,6 +86,9 @@ type Props = {
   gastos: readonly Gasto[];
   aportes: readonly AporteAccionista[];
   inversionHistoricaPen: number | null;
+  inversionCanonica: InversionHistoricaCanonica | null;
+  inversionCompraKpi: InversionCompraKpi | null;
+  inversionCompraPeriodoPen: number;
   empresaId: string | null;
   formatAmount: (n: number, cur?: 'PEN' | 'USD') => string;
 };
@@ -97,6 +102,9 @@ const ResumenEjecutivoPanel: React.FC<Props> = ({
   gastos,
   aportes,
   inversionHistoricaPen,
+  inversionCanonica,
+  inversionCompraKpi,
+  inversionCompraPeriodoPen,
   empresaId,
   formatAmount,
 }) => {
@@ -174,6 +182,10 @@ const ResumenEjecutivoPanel: React.FC<Props> = ({
         currency: 'PEN',
         since: opening,
         until: periodHasta,
+        inversionHistoricaCanonica: inversionCanonica,
+        inversionCompraHistorica: inversionCompraKpi
+          ? { pen: inversionCompraKpi.monto, usd: 0, count: inversionCompraKpi.count }
+          : null,
         terminal: terminalPen.row
           ? {
               valuationDate: terminalPen.row.valuationDate,
@@ -192,7 +204,7 @@ const ResumenEjecutivoPanel: React.FC<Props> = ({
     return () => {
       cancelled = true;
     };
-  }, [empresaId, ingresos, gastos, aportes, periodDesde, periodHasta]);
+  }, [empresaId, ingresos, gastos, aportes, periodDesde, periodHasta, inversionCanonica, inversionCompraKpi]);
 
   const capitalHistorico = useMemo(() => {
     let pen = 0;
@@ -270,18 +282,37 @@ const ResumenEjecutivoPanel: React.FC<Props> = ({
           href="/finanzas/financiamiento/aportes"
         />
         <ExecCell
-          label="Inversión negocio"
+          label="Inversiones generales (hist.)"
           pen={
-            roiPen?.inversionNegocioAcumulada.value != null
-              ? formatAmount(roiPen.inversionNegocioAcumulada.value)
-              : inversionHistoricaPen != null
-                ? formatAmount(inversionHistoricaPen)
-                : '—'
+            inversionCanonica && inversionCanonica.penSum > 0
+              ? formatAmount(inversionCanonica.penSum)
+              : '—'
           }
-          href="/finanzas/inversiones"
-          status={roiPen?.inversionNegocioAcumulada.status}
-          reason={roiPen?.inversionNegocioAcumulada.reason}
-          subtitle="Flota inicial + compras registradas"
+          usd={
+            inversionCanonica && inversionCanonica.usdSum > 0
+              ? formatAmount(inversionCanonica.usdSum, 'USD')
+              : null
+          }
+          href="/finanzas/inversiones/generales"
+          status={roiPen?.inversionesGeneralesHistoricas.status}
+          reason={roiPen?.inversionesGeneralesHistoricas.reason}
+          subtitle="Costo histórico flota · cuadro por unidad"
+        />
+        <ExecCell
+          label="Inversión con utilidad (hist.)"
+          pen={
+            inversionCompraKpi && inversionCompraKpi.monto > 0
+              ? formatAmount(inversionCompraKpi.monto)
+              : '—'
+          }
+          href="/finanzas/inversiones/utilidad"
+          status={roiPen?.inversionConUtilidad.status ?? 'CONDITIONAL'}
+          reason={roiPen?.inversionConUtilidad.reason}
+          subtitle={
+            inversionCompraPeriodoPen > 0
+              ? `Periodo: ${formatAmount(inversionCompraPeriodoPen)} · cat. inversion_compra`
+              : 'Movimientos en categoría; origen del fondo no certificado'
+          }
         />
         <ExecCell
           label="Ingresos (periodo)"
@@ -304,6 +335,15 @@ const ResumenEjecutivoPanel: React.FC<Props> = ({
           label="Post gastos financieros"
           pen={cascada ? formatAmount(cascada.resultadoPostFinanciero) : '—'}
           href="/finanzas/gastos"
+          subtitle="Periodo · cascada"
+        />
+        <ExecCell
+          label="Resultado después de inversiones"
+          pen={cascada ? formatAmount(cascada.resultadoPostInversion) : '—'}
+          href="/finanzas/inversiones/utilidad"
+          subtitle="Periodo · capa inversion_compra en resultado"
+          status="CONDITIONAL"
+          reason="Distincto del flujo de caja (inversión no es OPEX)."
         />
         <ExecCell
           label="Saldo esperado caja"

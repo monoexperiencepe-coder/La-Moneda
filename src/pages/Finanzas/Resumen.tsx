@@ -8,8 +8,10 @@ import { useAmountDisplay } from '../../hooks/useAmountDisplay';
 import { ingresoMontoPEN } from '../../utils/moneda';
 import {
   financialKpiSourceLabel,
+  resolveInversionCompraKpi,
   resolveResultadoNetoKpi,
 } from '../../utils/financialGlobalKpis';
+import { sumInversionCompraGastos } from '../../utils/inversionCompraAggregate';
 import {
   distribucionFromSummary,
   formatGastosGlobalTotalDisplay,
@@ -22,6 +24,7 @@ import { buildTopVehiculosUtilidad } from '../../utils/utilidadReal';
 import { useAuth } from '../../context/AuthContext';
 import { aporteMontoNeto, fetchAportesAccionistas } from '../../services/aportesAccionistasService';
 import { fetchInversionesGeneralesVehiculo } from '../../services/inversionesGeneralesVehiculoService';
+import { sumInversionGeneralesByMoneda } from '../../utils/vehicleInversionDisplay';
 import type { AporteAccionista, InversionGeneralVehiculo } from '../../data/types';
 import ResumenEjecutivoPanel from '../../components/Finanzas/ResumenEjecutivoPanel';
 
@@ -664,6 +667,31 @@ const Resumen: React.FC = () => {
     return { total, count: inversionesRows.length };
   }, [inversionesRows]);
 
+  const inversionCanonica = useMemo(
+    () => (inversionesRows.length > 0 ? sumInversionGeneralesByMoneda(inversionesRows) : null),
+    [inversionesRows],
+  );
+
+  const inversionCompraAll = useMemo(() => sumInversionCompraGastos(gastos), [gastos]);
+  const inversionCompraKpi = useMemo(
+    () =>
+      resolveInversionCompraKpi(
+        gastosFinancialSummary,
+        { monto: inversionCompraAll.pen, count: inversionCompraAll.count },
+        gastosLoadScope,
+        isLoadingGastosSummary,
+      ),
+    [gastosFinancialSummary, inversionCompraAll, gastosLoadScope, isLoadingGastosSummary],
+  );
+  const inversionCompraPeriodoPen = useMemo(
+    () =>
+      sumInversionCompraGastos(gastosP, {
+        since: range.desde ?? undefined,
+        until: range.hasta ?? undefined,
+      }).pen,
+    [gastosP, range.desde, range.hasta],
+  );
+
   // ── Margen del período ─────────────────────────────────────────────────────
   const margenPct = useMemo(() => {
     if (totalIngresos <= 0 || !hasResultado || resultadoNeto == null) return null;
@@ -957,6 +985,9 @@ const ingresosSinTc = useMemo(
         gastos={gastos}
         aportes={aportesRows}
         inversionHistoricaPen={inversionHistorica?.total ?? null}
+        inversionCanonica={inversionCanonica}
+        inversionCompraKpi={inversionCompraKpi.monto > 0 || inversionCompraKpi.count > 0 ? inversionCompraKpi : null}
+        inversionCompraPeriodoPen={inversionCompraPeriodoPen}
         empresaId={profile?.empresa_id?.trim() || null}
         formatAmount={(n, cur) => formatGlobalAmount(n, cur ?? 'PEN')}
       />
