@@ -136,3 +136,13 @@ Endurecimiento puente (ambigüedad, uso único ledger, garantías). Build PASS; 
 
 | Doc | `docs/LA-MONEDA-RELEASE-CP-002.md` |
 | Declaración | **READY FOR DATABASE MIGRATION AND MANUAL UAT** |
+
+---
+
+## 2026-12-02 · LA-MONEDA-RELEASE-CP-003 (PRODUCTION)
+
+Autorización PRODUCTION-RELEASE-01: push `d2ff45b` a `origin/main`, Vercel deployment **8238339270** success. Esquema FI Supabase ya presente (0 filas config). Sin datos de prueba. Dominio https://la-moneda-eight.vercel.app .
+
+| Doc | `docs/LA-MONEDA-RELEASE-CP-003.md` |
+| Técnico | **PRODUCTION DEPLOYED** |
+| Financiero | Certificación / UAT manual **pendiente propietario** |
